@@ -12,12 +12,14 @@ function add(c,t){L.push((c=="ok"?"[OK] ":c=="bad"?"[FAIL] ":"[INFO] ")+t);var d
 function T(u,o,ms){var c=new AbortController(),t0=performance.now(),id=setTimeout(function(){c.abort()},ms||9000);o=o||{};o.signal=c.signal;o.cache="no-store";
 return fetch(u,o).then(function(r){clearTimeout(id);return{ok:1,r:r,ms:Math.round(performance.now()-t0)}}).catch(function(e){clearTimeout(id);return{ok:0,ms:Math.round(performance.now()-t0),e:(e&&e.name=="AbortError")?"timeout":String(e&&e.message||e)}})}
 function ping(name,u){return T(u,{mode:"no-cors"}).then(function(x){add(x.ok?"ok":"bad",name+": "+(x.ok?"قابل دسترس":"ناموفق ("+x.e+")")+" — "+x.ms+"ms")})}
+async function DL(u){var t0=performance.now(),c=new AbortController(),got=0,tot=0,to=setTimeout(function(){c.abort()},25000);try{var r=await fetch(u,{cache:"no-store",signal:c.signal});tot=+r.headers.get("content-length")||0;var rd=r.body.getReader();for(;;){var x=await rd.read();if(x.done)break;got+=x.value.length}clearTimeout(to);return{ok:1,got:got,tot:tot,ms:Math.round(performance.now()-t0)}}catch(e){clearTimeout(to);return{ok:0,got:got,tot:tot,e:(e&&e.name=="AbortError")?"timeout":String(e&&e.message||e),ms:Math.round(performance.now()-t0)}}}
 async function run(){$("out").innerHTML="";L=[];$("go").disabled=true;
 add("w","آدرس صفحه: "+location.href);
 add(location.protocol=="https:"?"ok":"bad","پروتکل: "+location.protocol+(location.protocol=="https:"?"":" (بدون SSL؛ بعضی مرورگرها/گوشی‌ها بلوک می‌کنند)"));
 var n=navigator,cn=n.connection||{};add("w","دستگاه: "+n.userAgent);add("w","آنلاین: "+n.onLine+" | شبکه: "+(cn.effectiveType||"?")+" | نوع: "+(cn.type||"?")+" | زبان: "+n.language+" | زمان: "+new Date().toString());
 var x=await T("/index.html?t="+Date.now());
 if(x.ok){var h=x.r.headers,b=await x.r.text();add(x.r.redirected?"bad":"ok","ریدایرکت: "+x.r.redirected+" | آدرس نهایی: "+x.r.url);add(x.r.ok?"ok":"bad","دریافت index.html از همین دامنه: کد "+x.r.status+"، "+b.length+" بایت، "+x.ms+"ms");add("w","هدرها → server: "+h.get("server")+" | x-vercel-id: "+h.get("x-vercel-id")+" | via: "+h.get("via")+" | cf-ray: "+h.get("cf-ray")+" | cache: "+(h.get("x-vercel-cache")||h.get("x-cache")))}else add("bad","دریافت index.html از همین دامنه ناموفق: "+x.e);
+var d1=await DL("/index.html?t="+Date.now()+"b");add(d1.ok?"ok":"bad","دانلود کامل index.html: "+(d1.ok?"کامل شد — "+d1.got+" بایت در "+d1.ms+"ms":"قطع شد بعد از "+d1.got+" بایت از "+d1.tot+" ("+d1.e+") — "+d1.ms+"ms"));
 var hn=location.hostname;
 for(var ty of["A","AAAA","CNAME"]){var d=await T("https://dns.google/resolve?name="+hn+"&type="+ty,{},7000);if(d.ok){try{var j=await d.r.json();add("w","DNS "+ty+" (از دید dns.google): "+((j.Answer||[]).map(function(a){return a.data}).join(", ")||"بدون پاسخ"))}catch(e){add("w","DNS "+ty+": پاسخ نامعتبر")}}else add("w","DNS "+ty+": dns.google در دسترس نیست ("+d.e+")")}
 await ping("اپس‌اسکریپت (script.google.com)","https://script.google.com/");
